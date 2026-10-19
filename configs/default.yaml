@@ -1,0 +1,9 @@
+embedding_model: TBD  # pick a Qwen3 embedding size
+chunking:
+  strategy: TBD
+retrieval:
+  top_k_dense: 50
+  top_k_bm25: 50
+rerank:
+  model: TBD
+  top_n: 10
