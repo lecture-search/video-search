@@ -1,8 +1,0 @@
-# Default: both owners review
-*                          @Christopher-Benjamin @ourfalianZach
-
-/src/video_search/ingest/  @ourfalianZach
-/src/video_search/query/   @Christopher-Benjamin
-/src/video_search/common/  @Christopher-Benjamin @ourfalianZach
-/web/                      @Christopher-Benjamin @ourfalianZach
-/eval/                     @Christopher-Benjamin @ourfalianZach
