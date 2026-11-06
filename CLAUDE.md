@@ -120,7 +120,7 @@ Before declaring a task done, run the Python checks (ruff, mypy, pytest) and, if
 
 Quantitative claims depend on the eval set, so treat it carefully.
 
-- `eval/data/queries.jsonl`: hand-labeled queries with gold timestamp spans. Labeling rules are in `eval/data/LABELING.md`. The record format isn't settled yet (see open questions).
+- `eval/data/queries.jsonl`: hand-labeled queries with gold timestamp spans. The record format and labeling rules are in `eval/data/LABELING.md`.
 - `eval/metrics.py` computes recall@1, recall@5, and MRR. `eval/run_eval.py` runs the harness. p95 query latency is also a tracked metric, but there is no benchmark script yet; ask before deciding where it goes.
 - Do not generate, edit, or "fix" gold labels unless explicitly asked. Never tune parameters on the eval set and report the same set's numbers without flagging it.
 - When a change could affect retrieval quality (chunking, embeddings, fusion, reranking), run the eval and report before/after numbers.
@@ -142,8 +142,6 @@ Quantitative claims depend on the eval set, so treat it carefully.
 - The cross-encoder reranker model and the transcription engine.
 - The stub files `ingest/index_dense.py` and `ingest/index_bm25.py` predate the Supabase schema. Indexing now happens in Postgres (HNSW + GIN indexes built by the migration), so these are likely obsolete; the ingest step should just write rows to `chunks`. `query/fuse.py` is likely obsolete for the same reason, since fusion now happens in `search_chunks()`. Confirm with the team before deleting them.
 - Stale BM25 wording should be updated to "full-text" in the README, `docs/architecture.md`, `configs/default.yaml` (`top_k_bm25`), and the stub docstrings. The README also references a `requirements.txt` that doesn't exist and an outdated folder layout.
-- `common/schema.py` predates the Supabase schema and doesn't match it: `Chunk` uses float seconds and string IDs where the database uses integer milliseconds, bigint chunk IDs, and UUID video IDs, and `IndexManifest` overlaps with the `index_versions` table.
-- The eval record format. `eval/data/LABELING.md` and `docs/DATA_CONTRACT.md` define different fields, and the contract gives a different path (`eval/queries.jsonl`).
 - Chunking strategy (one of the two core hard problems, along with building the eval set).
 
 If a task depends on one of these, ask rather than picking silently.
