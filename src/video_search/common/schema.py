@@ -3,29 +3,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from uuid import UUID
 
 
 @dataclass(frozen=True)
 class Chunk:
-    chunk_id: str
-    video_id: str
-    start_s: float
-    end_s: float
-    text: str
+    """One row of the chunks table. Times are integer ms; a span is [start_ms, end_ms)."""
+
+    chunk_id: int
+    video_id: UUID
+    start_ms: int
+    end_ms: int
+    content: str
 
 
 @dataclass(frozen=True)
 class Hit:
     chunk: Chunk
     score: float
-
-
-@dataclass(frozen=True)
-class IndexManifest:
-    """Written by ingest next to each index; query refuses indexes that don't match its config."""
-
-    embedding_model: str
-    embedding_dim: int
-    chunking_strategy: str
-    chunk_params: dict
-    created_at: str
