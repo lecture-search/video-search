@@ -23,7 +23,7 @@ Two pipelines plus a web layer, sharing one data contract.
 - **Query (live):** hybrid retrieval (dense + lexical) → fusion (reciprocal rank fusion) → cross-encoder rerank. Lives in `src/video_search/query/`.
 - **API:** FastAPI app in `src/video_search/api/`. `main.py` defines `app` and currently only has a `GET /health` endpoint. `routes_search.py`, `routes_upload.py`, and `jobs.py` (ingest job status for upload progress) exist but are not yet registered on the app; wire them in with `app.include_router(...)` when implementing them.
 - **Web:** React + TypeScript + Vite in `web/`. `web/src/api/client.ts` is meant to be generated from FastAPI's OpenAPI spec.
-- **Shared contract:** `src/video_search/common/` holds `schema.py` (`Chunk`, `Hit`, `IndexManifest`), `embeddings.py` (the single Qwen3 embedding wrapper used by both pipelines), and `config.py`.
+- **Shared contract:** `src/video_search/common/` holds `schema.py` (`Chunk`, `Hit`), `embeddings.py` (the single Qwen3 embedding wrapper used by both pipelines), and `config.py`.
 - **Database:** Supabase (Postgres + pgvector). Schema lives in `supabase/migrations/`. Core tables: `videos`, `transcript_segments`, `chunks`, `index_versions`. A `search_chunks()` SQL function does hybrid search: it takes the query text and a 1024-dim query embedding, ranks chunks by dense similarity and by lexical match, and fuses the two lists with weighted reciprocal rank fusion (defaults: 50 candidates, `rrf_k` 60, equal dense/lexical weights). It can be scoped to an index version (default: the active one), a user, or a list of video IDs. The query path should call this function rather than reimplementing retrieval in Python.
 
 Details that matter:
