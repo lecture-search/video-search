@@ -19,7 +19,7 @@ As of late October 2026 the repo is a skeleton: the directory structure, CI, too
 
 Two pipelines plus a web layer, sharing one data contract.
 
-- **Ingest (offline):** transcribe → chunk → embed → index. Lives in `src/video_search/ingest/`.
+- **Ingest (offline):** transcribe → chunk → embed → write rows to `chunks`. Lives in `src/video_search/ingest/`. There's no separate index-building step: Postgres maintains the HNSW and GIN indexes created by the migration.
 - **Query (live):** hybrid retrieval (dense + lexical) → fusion (reciprocal rank fusion) → cross-encoder rerank. Retrieval and fusion run in SQL inside `search_chunks()`; the Python side in `src/video_search/query/` calls that function and reranks the candidates.
 - **API:** FastAPI app in `src/video_search/api/`. `main.py` defines `app` and currently only has a `GET /health` endpoint. `routes_search.py`, `routes_upload.py`, and `jobs.py` (ingest job status for upload progress) exist but are not yet registered on the app; wire them in with `app.include_router(...)` when implementing them.
 - **Web:** React + TypeScript + Vite in `web/`. `web/src/api/client.ts` is meant to be generated from FastAPI's OpenAPI spec.
@@ -140,7 +140,6 @@ Quantitative claims depend on the eval set, so treat it carefully.
 
 - Exact Qwen3 embedding model. `docs/DATA_CONTRACT.md` and the initial migration name `Qwen/Qwen3-Embedding-0.6B` as the working choice (its native output matches the schema's 1024 dims), but the contract is still a draft and `configs/default.yaml` says TBD.
 - The cross-encoder reranker model and the transcription engine.
-- The stub files `ingest/index_dense.py` and `ingest/index_bm25.py` predate the Supabase schema. Indexing now happens in Postgres (HNSW + GIN indexes built by the migration), so these are likely obsolete; the ingest step should just write rows to `chunks`. `query/fuse.py` is likely obsolete for the same reason, since fusion now happens in `search_chunks()`. Confirm with the team before deleting them.
 - Stale BM25 wording should be updated to "full-text" in the README, `docs/architecture.md`, `configs/default.yaml` (`top_k_bm25`), and the stub docstrings. The README also references a `requirements.txt` that doesn't exist and an outdated folder layout.
 - `common/schema.py` predates the Supabase schema and doesn't match it: `Chunk` uses float seconds and string IDs where the database uses integer milliseconds, bigint chunk IDs, and UUID video IDs, and `IndexManifest` overlaps with the `index_versions` table.
 - The eval record format. `eval/data/LABELING.md` and `docs/DATA_CONTRACT.md` define different fields, and the contract gives a different path (`eval/queries.jsonl`).
