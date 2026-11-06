@@ -1,4 +1,4 @@
-embedding_model: TBD  # pick a Qwen3 embedding size
+embedding_model: Qwen/Qwen3-Embedding-0.6B
 chunking:
   strategy: TBD
 retrieval:

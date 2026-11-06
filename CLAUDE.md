@@ -33,7 +33,7 @@ Details that matter:
 - **It runs as `SECURITY INVOKER`**, so for end users RLS restricts results to their own chunks. The eval harness connects with the service role and passes `p_user_id` to scope to the eval corpus.
 - **It pins its own HNSW settings.** The function definition sets `hnsw.ef_search = 200` and `hnsw.iterative_scan = relaxed_order` (pgvector ≥ 0.8), so callers don't need to set anything on the session. Keep `p_match_count * 2 ≤ 200`; larger requests get silently capped.
 
-The embedding dimension is fixed at 1024 by the schema (`extensions.vector(1024)`). Changing the embedding model or its output dimension requires a new migration and a full re-index under a new `index_versions` row. Row-level security isolates each user's data. `docs/DATA_CONTRACT.md` documents the schema, conventions, ownership, and open questions, with an ERD.
+The embedding model is `Qwen/Qwen3-Embedding-0.6B`, and the dimension is fixed at 1024 by the schema (`extensions.vector(1024)`). Changing the embedding model or its output dimension requires a new migration and a full re-index under a new `index_versions` row. Row-level security isolates each user's data. `docs/DATA_CONTRACT.md` documents the schema, conventions, ownership, and open questions, with an ERD.
 
 Other files worth knowing:
 - `configs/default.yaml`: runtime settings, loaded by `common/config.py`.
@@ -138,7 +138,6 @@ Quantitative claims depend on the eval set, so treat it carefully.
 
 ## Open questions / not yet decided
 
-- Exact Qwen3 embedding model. `docs/DATA_CONTRACT.md` and the initial migration name `Qwen/Qwen3-Embedding-0.6B` as the working choice (its native output matches the schema's 1024 dims), but the contract is still a draft and `configs/default.yaml` says TBD.
 - The cross-encoder reranker model and the transcription engine.
 - The stub files `ingest/index_dense.py` and `ingest/index_bm25.py` predate the Supabase schema. Indexing now happens in Postgres (HNSW + GIN indexes built by the migration), so these are likely obsolete; the ingest step should just write rows to `chunks`. `query/fuse.py` is likely obsolete for the same reason, since fusion now happens in `search_chunks()`. Confirm with the team before deleting them.
 - Stale BM25 wording should be updated to "full-text" in the README, `docs/architecture.md`, `configs/default.yaml` (`top_k_bm25`), and the stub docstrings. The README also references a `requirements.txt` that doesn't exist and an outdated folder layout.

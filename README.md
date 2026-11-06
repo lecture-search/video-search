@@ -81,7 +81,7 @@ flowchart LR
 | Component | Choice |
 | --- | --- |
 | Language | Python |
-| Embeddings | Qwen3 Embedding family |
+| Embeddings | Qwen3-Embedding-0.6B |
 | Lexical retrieval | BM25 |
 | Reranking | Cross-encoder (model TBD) |
 | Speech-to-text | TBD |
