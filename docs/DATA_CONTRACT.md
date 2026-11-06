@@ -120,24 +120,12 @@ uploaded → transcribing → transcribed → indexing → ready
 
 ## Evaluation set
 
-Lives in the repo as `eval/queries.jsonl`, versioned with git and changed via PR. Eval videos are uploaded
+Lives in the repo as `eval/data/queries.jsonl`, versioned with git and changed via PR. The record format and
+labeling rules are in [`eval/data/LABELING.md`](../eval/data/LABELING.md). Eval videos are uploaded
 under a dedicated eval account with `external_ref` set, so the eval set stays stable even if DB ids change.
 
-```json
-{"id": "q0001", "external_ref": "ocw-6.006-f11-lec01", "query": "where does he explain why we need asymptotic notation",
- "gold_start_ms": 412000, "gold_end_ms": 471000, "labeler": "chris", "type": "paraphrase", "notes": ""}
-```
-
-- **`type`**: `keyword` (shares words with the transcript) or `paraphrase` (little word overlap).
-  We need both. Paraphrase queries are where dense retrieval should beat keyword search, and that gap is the story.
 - **Hit rule:** a retrieved chunk is correct if its span overlaps `[gold_start_ms − 15s, gold_end_ms + 15s]`
   on the right video. Metrics: recall@1, recall@5, MRR, plus p50/p95 end-to-end query latency.
-- **Labeling rules:**
-  1. Write queries and label gold spans **before** looking at any system output, so the set isn't
-     biased toward what the system already finds.
-  2. Write queries the way a student would actually type them. Short and messy is fine.
-  3. Label the span where the answer is actually given, not where the topic is first mentioned.
-  4. Split videos between labelers, then have each person spot-check ~10% of the other's labels.
 - **Freeze a test split.** Tune on a dev split and report final numbers on a held-out test split that
   nobody tunes against.
 
