@@ -18,7 +18,8 @@ OTHER_VIDEO = uuid4()
 # 6:52 to 7:51, the example span from LABELING.md.
 GOLD = GoldSpan(VIDEO, 412_000, 471_000)
 
-# Arbitrary values for testing the rule, not the tolerances the eval will use.
+# Spelled out rather than using PRIMARY_TOLERANCE, so these tests check the rule itself and
+# keep passing if the primary values change.
 TOL = StartTolerance(before_ms=30_000, after_ms=10_000)
 
 
@@ -90,21 +91,52 @@ def test_start_after_short_gold_span_is_a_miss():
 
 
 def test_first_hit_rank_is_one_based():
-    assert first_hit_rank(hits_at(412_000), GOLD, TOL) == 1
+    assert first_hit_rank(hits_at(412_000), [GOLD], TOL) == 1
 
 
 def test_first_hit_rank_returns_first_of_several_hits():
-    assert first_hit_rank(hits_at(0, 410_000, 412_000), GOLD, TOL) == 2
+    assert first_hit_rank(hits_at(0, 410_000, 412_000), [GOLD], TOL) == 2
 
 
 def test_first_hit_rank_none_when_nothing_hits():
-    assert first_hit_rank(hits_at(0, 100_000), GOLD, TOL) is None
-    assert first_hit_rank([], GOLD, TOL) is None
+    assert first_hit_rank(hits_at(0, 100_000), [GOLD], TOL) is None
+    assert first_hit_rank([], [GOLD], TOL) is None
 
 
 def test_first_hit_rank_skips_other_videos():
     hits = [Hit(chunk_at(412_000, video_id=OTHER_VIDEO), 1.0), *hits_at(412_000)]
-    assert first_hit_rank(hits, GOLD, TOL) == 2
+    assert first_hit_rank(hits, [GOLD], TOL) == 2
+
+
+def test_first_hit_rank_requires_a_gold_span():
+    with pytest.raises(ValueError):
+        first_hit_rank(hits_at(412_000), [], TOL)
+
+
+# --- several gold spans ---
+
+# The same answer given again later in the lecture, at 30:00.
+LATER_GOLD = GoldSpan(VIDEO, 1_800_000, 1_830_000)
+
+
+def test_hitting_any_span_counts():
+    assert first_hit_rank(hits_at(0, 1_800_000), [GOLD, LATER_GOLD], TOL) == 2
+    assert first_hit_rank(hits_at(0, 1_800_000), [LATER_GOLD, GOLD], TOL) == 2
+
+
+def test_first_hit_is_earliest_rank_across_spans():
+    assert first_hit_rank(hits_at(1_800_000, 412_000), [GOLD, LATER_GOLD], TOL) == 1
+
+
+def test_unlabeled_span_is_a_miss():
+    # Without LATER_GOLD in the labels, finding the second answer doesn't count.
+    assert first_hit_rank(hits_at(1_800_000), [GOLD], TOL) is None
+
+
+def test_spans_in_different_videos():
+    other_lecture = GoldSpan(OTHER_VIDEO, 95_000, 130_000)
+    hits = [Hit(chunk_at(95_000, video_id=OTHER_VIDEO), 1.0)]
+    assert first_hit_rank(hits, [GOLD, other_lecture], TOL) == 1
 
 
 # --- aggregation ---

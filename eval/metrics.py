@@ -1,8 +1,9 @@
 """Retrieval metrics for the eval harness: recall@k and MRR.
 
-A returned chunk counts as a hit when jumping to its start lands the user close to where
-the gold answer begins. Only the chunk's start matters, because that is where the player
-jumps; the user never sees where a chunk ends. See `is_hit` for the exact rule.
+A query has one or more gold spans, one for each place that answers it. A returned chunk
+counts as a hit when jumping to its start lands the user close to where any of those
+answers begins. Only the chunk's start matters, because that is where the player jumps;
+the user never sees where a chunk ends. See `is_hit` for the exact rule.
 
 The metrics work in two steps: `first_hit_rank` reduces each query's ranked results to the
 rank of its first hit, and `recall_at_k` / `mean_reciprocal_rank` aggregate those ranks
@@ -20,10 +21,10 @@ from video_search.common.schema import Chunk, Hit
 
 @dataclass(frozen=True)
 class GoldSpan:
-    """The labeled answer to one query: the span [start_ms, end_ms) of one video.
+    """One labeled place that answers a query: the span [start_ms, end_ms) of one video.
 
-    Labels in queries.jsonl name the video by `external_ref`; the harness resolves that to
-    the database `video_id` before building a GoldSpan.
+    Labels in queries.jsonl name each span's video by `external_ref`; the harness resolves
+    that to the database `video_id` before building a GoldSpan.
     """
 
     video_id: UUID
@@ -56,6 +57,13 @@ class StartTolerance:
             )
 
 
+# The tolerance behind every headline number. Chosen on 2026-11-08, before any labels or
+# results existed: landing up to 30 s early costs the user some lead-in, and landing up to
+# 10 s late misses at most a sentence or two of the answer. Changing it changes every
+# reported metric, so treat a change as a new eval setup, not a tweak.
+PRIMARY_TOLERANCE = StartTolerance(before_ms=30_000, after_ms=10_000)
+
+
 def is_hit(chunk: Chunk, gold: GoldSpan, tolerance: StartTolerance) -> bool:
     """Whether jumping to `chunk.start_ms` lands the user at the gold answer.
 
@@ -71,14 +79,19 @@ def is_hit(chunk: Chunk, gold: GoldSpan, tolerance: StartTolerance) -> bool:
     return earliest <= chunk.start_ms <= latest and chunk.start_ms < gold.end_ms
 
 
-def first_hit_rank(hits: Sequence[Hit], gold: GoldSpan, tolerance: StartTolerance) -> int | None:
-    """The 1-based rank of the first hit in a ranked result list, or None if none hits.
+def first_hit_rank(
+    hits: Sequence[Hit], gold_spans: Sequence[GoldSpan], tolerance: StartTolerance
+) -> int | None:
+    """The 1-based rank of the first result that hits any gold span, or None if none does.
 
-    Pass the list exactly as it would be shown to the user. Truncating it first (e.g. to
-    the top 5) is how to get metrics for that cutoff.
+    A result only needs to hit one of the query's spans. Pass the results exactly as they
+    would be shown to the user. Truncating them first (e.g. to the top 5) is how to get
+    metrics for that cutoff.
     """
+    if not gold_spans:
+        raise ValueError("a query needs at least one gold span")
     for rank, hit in enumerate(hits, start=1):
-        if is_hit(hit.chunk, gold, tolerance):
+        if any(is_hit(hit.chunk, gold, tolerance) for gold in gold_spans):
             return rank
     return None
 
