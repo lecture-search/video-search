@@ -6,7 +6,7 @@
 
 The eval reports recall@1, recall@5 and MRR. Each labeled query in `eval/data/queries.jsonl` has one or more gold spans. Each span is a range `[start_ms, end_ms)` in one video where the answer is actually given. The system doesn't return spans of its own choosing. It returns chunks, and clicking a result jumps the player to the chunk's `start_ms`. So the metrics need a rule for when a returned chunk counts as answering the query.
 
-`docs/DATA_CONTRACT.md` already states a hit rule, written with the initial schema before any eval code existed: a chunk is correct if it overlaps `[gold_start_ms − 15s, gold_end_ms + 15s]` on the right video. This ADR revisits that rule now that the metrics are being implemented.
+`docs/DATA_CONTRACT.md` already stated a hit rule, written with the initial schema before any eval code existed: a chunk is correct if it overlaps `[gold_start_ms − 15s, gold_end_ms + 15s]` on the right video. This ADR revisits that rule now that the metrics are being implemented.
 
 Three things constrained the rule:
 
@@ -18,7 +18,7 @@ Three things constrained the rule:
 
 The examples below use the gold span from `LABELING.md`, 6:52 to 7:51 (59 s).
 
-**Any overlap, with or without padding.** A chunk is a hit if it overlaps the gold span at all. The rule in `DATA_CONTRACT.md` is this option with 15 s of padding on each side. It's simple, but it rewards long chunks. A 0:00–10:00 chunk contains the whole answer and counts as a hit, even though it drops the user at the start of the lecture. Chunking comparisons would favor larger chunks automatically. Padding makes this slightly worse: a chunk that ends up to 15 s before the answer begins also counts.
+**Any overlap, with or without padding.** A chunk is a hit if it overlaps the gold span at all. The original rule in `DATA_CONTRACT.md` was this option with 15 s of padding on each side. It's simple, but it rewards long chunks. A 0:00–10:00 chunk contains the whole answer and counts as a hit, even though it drops the user at the start of the lecture. Chunking comparisons would favor larger chunks automatically. Padding makes this slightly worse: a chunk that ends up to 15 s before the answer begins also counts.
 
 **Temporal IoU threshold.** A chunk is a hit if the intersection of the two spans divided by their union is at least some threshold, typically 0.5. This is the usual scoring in video moment retrieval benchmarks such as Charades-STA and QVHighlights. It fixes the long-chunk problem, but it fits this system poorly:
 
@@ -46,7 +46,7 @@ The chunk's end is ignored.
 
 This is implemented in `eval/metrics.py`. The rule is `is_hit`, the tolerance is `PRIMARY_TOLERANCE`, and `first_hit_rank` takes a query's list of spans.
 
-Status: proposed by Chris. Zach needs to agree before this takes effect, for two reasons: it replaces the hit rule in the shared `DATA_CONTRACT.md`, and it determines how his chunking options will be scored (see Consequences). `DATA_CONTRACT.md` still states the old rule and will be updated once this is accepted.
+Status: accepted on 2026-11-09. Chris proposed it on 2026-11-08 and Zach agreed. His agreement was needed for two reasons: it replaces the hit rule in the shared `DATA_CONTRACT.md`, and it determines how his chunking options will be scored (see Consequences). `DATA_CONTRACT.md` now states this rule and links here.
 
 ## Consequences
 
