@@ -124,8 +124,14 @@ Lives in the repo as `eval/data/queries.jsonl`, versioned with git and changed v
 labeling rules are in [`eval/data/LABELING.md`](../eval/data/LABELING.md). Eval videos are uploaded
 under a dedicated eval account with `external_ref` set, so the eval set stays stable even if DB ids change.
 
-- **Hit rule:** a retrieved chunk is correct if its span overlaps `[gold_start_ms − 15s, gold_end_ms + 15s]`
-  on the right video. Metrics: recall@1, recall@5, MRR, plus p50/p95 end-to-end query latency.
+- **Hit rule:** a returned chunk is a hit when it comes from the video of one of the query's gold spans and its
+  `start_ms` falls from 30 s before to 10 s after that span's `start_ms` (inclusive), and before the span's
+  `end_ms`. The chunk's end is ignored. A query can have several gold spans, and hitting any one counts.
+  Implemented in `eval/metrics.py`; the reasoning is in [ADR 002](decisions/002-eval-hit-rule.md).
+- **Chunk stride caps recall.** The hit window is 40 s wide, so if chunk starts are more than 40 s apart,
+  some gold starts have no chunk that can hit them. Chunking comparisons should report oracle recall
+  (the fraction of queries with at least one hitting chunk in the index) next to recall@k.
+- **Metrics:** recall@1, recall@5, MRR, plus p50/p95 end-to-end query latency.
 - **Freeze a test split.** Tune on a dev split and report final numbers on a held-out test split that
   nobody tunes against.
 

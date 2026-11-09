@@ -32,3 +32,5 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Lets tests import the eval harness (eval/), which is not part of the installed package.
+pythonpath = ["."]
