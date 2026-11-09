@@ -115,6 +115,9 @@ uploaded → transcribing → transcribed → indexing → ready
 - `search_chunks()` returns **up to `p_match_count` candidates** (default 50), fused with RRF from the dense
   and keyword branches. The cross-encoder rerank happens in Python on those candidates, and the UI shows the top few.
 - Keep `p_match_count * 2 ≤ 200`. The function pins `hnsw.ef_search = 200`; larger requests get silently capped.
+- The lexical branch matches chunks containing **any** query term (OR) by default. Pass
+  `p_lexical_match_all => true` to require every term (AND), which was the behavior before
+  migration `20261109223537_lexical_or_matching`. In OR mode a negated term (`-word`) matches almost everything.
 - The lexical branch uses Postgres `ts_rank_cd`, **not true BM25**. If the ablation needs real BM25,
   we swap that branch out (ParadeDB `pg_search`, or BM25 in Python) and label the results accordingly.
 
