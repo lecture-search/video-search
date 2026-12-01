@@ -1,0 +1,30 @@
+{
+  "_note": "Hand-written lecture-style passages for query tests. Not real transcripts.",
+  "videos": [
+    {"key": "graphs", "owner": "student", "title": "Lecture 5: Graph search"},
+    {"key": "structures", "owner": "student", "title": "Lecture 6: Sorting and data structures"},
+    {"key": "other_student", "owner": "other", "title": "Another student's lecture"}
+  ],
+  "chunks": [
+    {"key": "admin", "video": "graphs", "chunk_index": 0, "start_ms": 0, "end_ms": 60000,
+     "content": "Alright, let's get started. Problem set two is due Thursday night, and office hours moved to the third floor this week."},
+    {"key": "bfs", "video": "graphs", "chunk_index": 1, "start_ms": 45000, "end_ms": 105000,
+     "content": "So breadth-first search explores the graph level by level. We start at the source, visit all its neighbors, then all their neighbors, and we keep a queue so we process vertices in the order we discovered them."},
+    {"key": "dfs", "video": "graphs", "chunk_index": 2, "start_ms": 90000, "end_ms": 150000,
+     "content": "Depth-first search instead goes as deep as it can along one path before backtracking. You can write it recursively, and the call stack plays the role the queue played before."},
+    {"key": "dijkstra", "video": "graphs", "chunk_index": 3, "start_ms": 135000, "end_ms": 195000,
+     "content": "Now if the edges have weights, BFS no longer gives shortest paths. Dijkstra's algorithm fixes that by always expanding the closest unvisited vertex, using a priority queue keyed by distance."},
+    {"key": "toposort", "video": "graphs", "chunk_index": 4, "start_ms": 180000, "end_ms": 240000,
+     "content": "A topological sort orders the vertices of a directed acyclic graph so every edge points forward. One way is to run DFS and list vertices in reverse order of finishing time."},
+    {"key": "mergesort", "video": "structures", "chunk_index": 0, "start_ms": 0, "end_ms": 60000,
+     "content": "Merge sort splits the array in half, sorts each half recursively, and merges the two sorted halves. The recurrence is T of n equals two T of n over two plus n, which solves to n log n."},
+    {"key": "hashing", "video": "structures", "chunk_index": 1, "start_ms": 45000, "end_ms": 105000,
+     "content": "A hash table maps keys to buckets using a hash function. When two keys land in the same bucket we have a collision, and chaining handles that by keeping a little linked list in each bucket."},
+    {"key": "dp", "video": "structures", "chunk_index": 2, "start_ms": 90000, "end_ms": 150000,
+     "content": "Dynamic programming is just recursion plus memoization. Fibonacci is the classic example: if you cache the subproblems, the exponential blow-up goes away and it runs in linear time."},
+    {"key": "bst", "video": "structures", "chunk_index": 3, "start_ms": 135000, "end_ms": 195000,
+     "content": "In a binary search tree every node's left subtree holds smaller keys and its right subtree holds larger keys, so a lookup walks down one path, and that's fast as long as the tree stays balanced."},
+    {"key": "other_bfs", "video": "other_student", "chunk_index": 0, "start_ms": 0, "end_ms": 60000,
+     "content": "Breadth-first search uses a queue to visit vertices level by level, starting from the source."}
+  ]
+}

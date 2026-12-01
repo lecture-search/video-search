@@ -8,12 +8,18 @@ dependencies = [
     "fastapi>=0.110",
     "uvicorn[standard]>=0.29",
     "pyyaml>=6.0",
+    "psycopg[binary]>=3.2,<4",
 ]
 
 [project.optional-dependencies]
 transcription = [
     "av<19",
     "faster-whisper>=1.1,<2",
+]
+# The shared Qwen3 embedding wrapper (common/embeddings.py). Pulls in PyTorch, so CI
+# skips it; unit tests use a fake embedder.
+embeddings = [
+    "sentence-transformers>=3.0,<6",
 ]
 dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "pre-commit>=3.7", "types-PyYAML"]
 
