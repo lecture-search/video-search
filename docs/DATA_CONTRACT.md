@@ -88,10 +88,12 @@ logged-in user, and RLS limits them to their own rows. End users can't write `ch
    rewrite text in one place but not the other.
 3. **Embeddings:** `Qwen/Qwen3-Embedding-0.6B`, 1024 dims, L2-normalized.
    - Documents (chunks) are embedded **as-is, with no instruction prefix**.
-   - Queries are embedded **with an instruction prefix**, e.g.
-     `Instruct: Given a student's question, retrieve the lecture transcript passage that answers it\nQuery: {q}`
-   - ⚠️ Verify the exact prompt format against the current Qwen3-Embedding model card before relying on it.
-     Whatever we pick, it's a shared constant in code, not something each side retypes.
+   - Queries are embedded **with an instruction prefix**:
+     `Instruct: Given a student's question, retrieve the lecture transcript passage that answers it\nQuery:{q}`
+     (no space after `Query:`, matching the prompt the model ships with). It's `QUERY_INSTRUCTION` in
+     `common/embeddings.py`; neither side retypes it.
+   - Both sides embed through `QwenEmbedder` in `common/embeddings.py`, which runs the model in float32
+     and renormalizes every vector (the default bfloat16 weights give norms around 0.998).
 4. **Chunk ordering:** `chunk_index` is 0-based and contiguous per `(video_id, index_version_id)`.
    Overlapping spans are allowed (sliding windows); gaps should be rare and intentional.
 5. **Index versions are immutable.** A new chunking strategy or embedding model means a new
