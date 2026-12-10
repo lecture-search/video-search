@@ -1,5 +1,6 @@
 """Split timestamped transcripts into chunks before assigning database IDs."""
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -47,21 +48,7 @@ def fixed_window_chunks(
     if window_ms <= 0 or not 0 <= overlap_ms < window_ms:
         raise ValueError("require window_ms > 0 and 0 <= overlap_ms < window_ms")
 
-    previous_sequence = -1
-    previous_start = -1
-    for segment in segments:
-        if any(
-            type(value) is not int for value in (segment.sequence, segment.start_ms, segment.end_ms)
-        ):
-            raise ValueError("segment sequence and timestamps must be integers")
-        if segment.sequence <= previous_sequence or segment.start_ms < previous_start:
-            raise ValueError("segments must be in sequence and timestamp order")
-        if segment.start_ms < 0 or segment.end_ms <= segment.start_ms:
-            raise ValueError("segment spans must satisfy 0 <= start_ms < end_ms")
-        if not segment.content.strip():
-            raise ValueError("segment content must not be blank")
-        previous_sequence = segment.sequence
-        previous_start = segment.start_ms
+    validate_segments(segments)
 
     if not segments:
         return []
@@ -84,15 +71,86 @@ def fixed_window_chunks(
                 selected.append(segment)
 
         if selected:
-            chunks.append(
-                ChunkDraft(
-                    chunk_index=len(chunks),
-                    start_ms=selected[0].start_ms,
-                    end_ms=max(segment.end_ms for segment in selected),
-                    content=" ".join(segment.content for segment in selected),
-                )
-            )
+            chunks.append(_draft(selected, len(chunks)))
         if window_end == transcript_end:
             break
 
+    return chunks
+
+
+def validate_segments(segments: Sequence[TranscriptSegment]) -> None:
+    """Validate the timestamped input shared by both chunkers and JSON loading."""
+    previous_sequence = -1
+    previous_start = -1
+    for segment in segments:
+        if any(
+            type(value) is not int for value in (segment.sequence, segment.start_ms, segment.end_ms)
+        ):
+            raise ValueError("segment sequence and timestamps must be integers")
+        if segment.sequence <= previous_sequence or segment.start_ms < previous_start:
+            raise ValueError("segments must be in sequence and timestamp order")
+        if segment.start_ms < 0 or segment.end_ms <= segment.start_ms:
+            raise ValueError("segment spans must satisfy 0 <= start_ms < end_ms")
+        if not isinstance(segment.content, str) or not segment.content.strip():
+            raise ValueError("segment content must not be blank")
+        previous_sequence = segment.sequence
+        previous_start = segment.start_ms
+
+
+def _draft(segments: Sequence[TranscriptSegment], index: int) -> ChunkDraft:
+    return ChunkDraft(
+        chunk_index=index,
+        start_ms=segments[0].start_ms,
+        end_ms=max(segment.end_ms for segment in segments),
+        content=" ".join(segment.content for segment in segments),
+    )
+
+
+_SENTENCE_END = re.compile(r"[.!?][\"'’”\)\]]*\s*$")
+_ABBREVIATION_END = re.compile(r"\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|vs|etc|e\.g|i\.e)\.$", re.I)
+
+
+def sentence_aligned_chunks(
+    segments: Sequence[TranscriptSegment],
+    target_words: int,
+) -> list[ChunkDraft]:
+    """Pack sentence-aligned groups up to a soft whitespace-word target.
+
+    Accumulate complete ASR segments until terminal punctuation (. ! ?) appears
+    at a segment end. Common abbreviations do not close a sentence. All sentences
+    inside a single segment stay together: there are no word timestamps to split
+    them reliably. Unpunctuated text through EOF is one unfinished sentence.
+
+    Greedily pack these groups without exceeding target_words, except when a
+    single group itself exceeds it. Never split or discard that group. No overlap
+    is added. Text is joined exactly as in fixed_window_chunks. Punctuation-based
+    sentence detection is a heuristic, not linguistic or topic segmentation.
+    """
+    if type(target_words) is not int or target_words <= 0:
+        raise ValueError("target_words must be a positive integer")
+    validate_segments(segments)
+    sentences: list[list[TranscriptSegment]] = []
+    sentence: list[TranscriptSegment] = []
+    for segment in segments:
+        sentence.append(segment)
+        text = segment.content.strip().rstrip("\"'’”)]")
+        if _SENTENCE_END.search(segment.content) and not _ABBREVIATION_END.search(text):
+            sentences.append(sentence)
+            sentence = []
+    if sentence:
+        sentences.append(sentence)
+
+    chunks: list[ChunkDraft] = []
+    pending: list[TranscriptSegment] = []
+    pending_words = 0
+    for sentence in sentences:
+        words = sum(len(segment.content.split()) for segment in sentence)
+        if pending and pending_words + words > target_words:
+            chunks.append(_draft(pending, len(chunks)))
+            pending = []
+            pending_words = 0
+        pending.extend(sentence)
+        pending_words += words
+    if pending:
+        chunks.append(_draft(pending, len(chunks)))
     return chunks
